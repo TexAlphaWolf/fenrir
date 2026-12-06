@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -43,10 +44,19 @@ func Load() (Config, error) {
 		return cfg, errors.New("DISCORD_TOKEN is not set")
 	}
 
+	appID, err := ApplicationIDFromToken(cfg.Token)
+	if err != nil {
+		return cfg, fmt.Errorf("DISCORD_TOKEN does not look like a bot token: copy it again from Developer Portal > Bot > Reset Token")
+	}
+
 	if raw := strings.TrimSpace(os.Getenv("DEV_GUILD_ID")); raw != "" {
 		id, err := snowflake.Parse(raw)
 		if err != nil {
 			return cfg, fmt.Errorf("DEV_GUILD_ID is not a valid ID: %w", err)
+		}
+		if id == appID {
+			return cfg, errors.New("DEV_GUILD_ID is set to Fenrir's Application ID, not to a server ID: " +
+				"in Discord enable Developer Mode, right-click your test server and choose Copy Server ID")
 		}
 		cfg.DevGuildID = id
 	}
@@ -64,6 +74,20 @@ func Load() (Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// ApplicationIDFromToken reads the bot's ID from the first part of its token,
+// which is the ID encoded in base64.
+func ApplicationIDFromToken(token string) (snowflake.ID, error) {
+	part, _, ok := strings.Cut(token, ".")
+	if !ok || part == "" {
+		return 0, errors.New("malformed token")
+	}
+	raw, err := base64.RawStdEncoding.DecodeString(strings.TrimRight(part, "="))
+	if err != nil {
+		return 0, err
+	}
+	return snowflake.Parse(string(raw))
 }
 
 func getEnv(key, fallback string) string {

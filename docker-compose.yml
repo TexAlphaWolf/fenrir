@@ -5,8 +5,8 @@ services:
     build:
       context: ./bot
       args:
-        VERSION: 1.0.0-beta.1
-    image: fenrir-bot:1.0.0-beta.1
+        VERSION: 1.0.0-beta.2
+    image: fenrir-bot:1.0.0-beta.2
     env_file: .env
     environment:
       TTS_URL: http://tts:8000
@@ -18,7 +18,7 @@ services:
 
   tts:
     build: ./tts
-    image: fenrir-tts:1.0.0-beta.1
+    image: fenrir-tts:1.0.0-beta.2
     environment:
       KOKORO_MODEL: ${KOKORO_MODEL:-fp32}
       LOG_LEVEL: ${TTS_LOG_LEVEL:-info}

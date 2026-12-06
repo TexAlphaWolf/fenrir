@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.0.0-beta.2
+
+### Added
+- Fenrir's own application emojis in replies (upload them in Developer Portal → Emojis; standard emojis are used for any that are missing).
+- `/tts voice` now lists all 28 English Kokoro voices, with search as you type.
+- `.gitattributes`, so line endings are the same on Windows and Linux.
+
+### Changed
+- Command logs now show only the command, user, server, duration and errors. Interaction tokens are no longer written to the logs.
+
+### Fixed
+- A wrong `DEV_GUILD_ID` (for example the Application ID) or an invalid token now produces a clear message, and Fenrir waits instead of restarting in a loop until Discord rate-limits it.
+
 ## v1.0.0-beta.1
 
 First test release.

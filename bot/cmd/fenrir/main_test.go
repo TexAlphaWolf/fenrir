@@ -3,14 +3,19 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 	"unicode/utf8"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
 
 	"github.com/TexAlphaWolf/fenrir/internal/config"
 	"github.com/TexAlphaWolf/fenrir/internal/core"
@@ -82,5 +87,22 @@ func checkDescription(t *testing.T, name, desc string, loc map[discord.Locale]st
 		if n := utf8.RuneCountInString(d); n == 0 || n > 100 {
 			t.Errorf("%s (%s): description has %d characters", name, l, n)
 		}
+	}
+}
+
+func TestExplainDiscordError(t *testing.T) {
+	cfg := config.Config{DevGuildID: 1571871541816336537}
+	missing := fmt.Errorf("sync commands: %w", &rest.Error{Code: rest.JSONErrorCodeMissingAccess})
+	var cfgErr *configError
+	if !errors.As(explainDiscordError(missing, cfg), &cfgErr) || !strings.Contains(cfgErr.Error(), "not in the server") {
+		t.Fatalf("missing access not explained: %v", explainDiscordError(missing, cfg))
+	}
+	unauthorized := &rest.Error{Response: &http.Response{StatusCode: http.StatusUnauthorized}}
+	if !errors.As(explainDiscordError(unauthorized, cfg), &cfgErr) || !strings.Contains(cfgErr.Error(), "DISCORD_TOKEN") {
+		t.Fatal("401 not explained")
+	}
+	other := errors.New("boom")
+	if explainDiscordError(other, cfg) != other {
+		t.Fatal("unrelated errors must pass through")
 	}
 }

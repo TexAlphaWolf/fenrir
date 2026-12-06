@@ -4,7 +4,7 @@
 
 A guardian wolf for your Discord server: moderation, security, levels and voice, in one open-source bot.
 
-> **Status: Beta 1.** This release lays the foundations (modules, per-server settings, translations)
+> **Status: Beta 2.** These releases lay the foundations (modules, per-server settings, translations)
 > and ships the first two features to test: **levels with rank cards** and **English text-to-speech**.
 > Moderation, AutoMod, logs and security arrive in the next releases.
 
@@ -50,6 +50,8 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
+Optional: upload the images in `assets/emoji/` in *Developer Portal → Emojis* and Fenrir uses them in its replies (it falls back to standard emojis otherwise).
+
 The first start downloads the Kokoro model (about 340 MB), so text-to-speech becomes available a few minutes after the bot comes online.
 
 ## Commands
@@ -67,7 +69,7 @@ The first start downloads the Kokoro model (about 340 MB), so text-to-speech bec
 | `/tts join` · `/tts leave` | Brings Fenrir into your voice channel, or sends it away |
 | `/tts say <text>` | Reads text aloud (English) |
 | `/tts skip` | Stops reading and clears the queue |
-| `/tts voice` · `/tts speed` | Picks your voice and reading speed |
+| `/tts voice` · `/tts speed` | Picks your voice (28 English voices, search as you type) and reading speed |
 
 `/config` is visible only to members with **Manage Server**; admins can change this in *Server Settings → Integrations*.
 

@@ -27,6 +27,10 @@ type Vars map[string]any
 // Translator looks up translated strings.
 type Translator struct {
 	messages map[string]map[string]string
+
+	// Emoji turns an {e:name} token into an emoji. Set it once at startup,
+	// before any translation is used; when nil, tokens are removed.
+	Emoji func(name string) string
 }
 
 // New loads every embedded locale file.
@@ -83,7 +87,31 @@ func (t *Translator) T(lang, key string, vars ...Vars) string {
 			text = strings.ReplaceAll(text, "{"+name+"}", fmt.Sprint(value))
 		}
 	}
-	return text
+	return t.emojis(text)
+}
+
+// emojis replaces {e:name} tokens, for example {e:fenrir_success}.
+func (t *Translator) emojis(text string) string {
+	for {
+		start := strings.Index(text, "{e:")
+		if start < 0 {
+			return text
+		}
+		end := strings.IndexByte(text[start:], '}')
+		if end < 0 {
+			return text
+		}
+		name := text[start+3 : start+end]
+		emoji := ""
+		if t.Emoji != nil {
+			emoji = t.Emoji(name)
+		}
+		text = text[:start] + emoji + text[start+end+1:]
+		if emoji == "" {
+			// Drop the space that followed the missing emoji.
+			text = text[:start] + strings.TrimPrefix(text[start:], " ")
+		}
+	}
 }
 
 // FromLocale maps a Discord locale (for example "it" or "en-GB") to one of our languages.

@@ -45,7 +45,8 @@ type Module struct {
 	mu       sync.Mutex
 	sessions map[snowflake.ID]*session
 
-	stop chan struct{}
+	voices *voiceList
+	stop   chan struct{}
 }
 
 // New creates the TTS module and starts the idle watcher.
@@ -56,6 +57,7 @@ func New(app *core.App) *Module {
 		sessions: map[snowflake.ID]*session{},
 		stop:     make(chan struct{}),
 	}
+	m.voices = &voiceList{fetch: m.client.Voices}
 	go m.leaveIdle()
 	return m
 }
@@ -70,10 +72,6 @@ func (m *Module) Commands() []discord.ApplicationCommandCreate {
 	l := tr.Localizations
 
 	maxLen, minS, maxS := maxTextLength, minSpeed, maxSpeed
-	voiceChoices := make([]discord.ApplicationCommandOptionChoiceString, 0, len(Voices))
-	for _, v := range Voices {
-		voiceChoices = append(voiceChoices, discord.ApplicationCommandOptionChoiceString{Name: v.Label, Value: v.ID})
-	}
 
 	return []discord.ApplicationCommandCreate{
 		discord.SlashCommandCreate{
@@ -94,7 +92,7 @@ func (m *Module) Commands() []discord.ApplicationCommandCreate {
 				discord.ApplicationCommandOptionSubCommand{
 					Name: "voice", Description: d("cmd.tts.voice.desc"), DescriptionLocalizations: l("cmd.tts.voice.desc"),
 					Options: []discord.ApplicationCommandOption{
-						discord.ApplicationCommandOptionString{Name: "voice", Description: d("cmd.tts.voice.voice"), DescriptionLocalizations: l("cmd.tts.voice.voice"), Required: true, Choices: voiceChoices},
+						discord.ApplicationCommandOptionString{Name: "voice", Description: d("cmd.tts.voice.voice"), DescriptionLocalizations: l("cmd.tts.voice.voice"), Required: true, Autocomplete: true},
 					},
 				},
 				discord.ApplicationCommandOptionSubCommand{
@@ -115,6 +113,7 @@ func (m *Module) Register(r handler.Router) {
 		r.Command("/say", m.app.RequireModule(m, m.say))
 		r.Command("/skip", m.app.RequireModule(m, m.skip))
 		r.Command("/voice", m.app.RequireModule(m, m.setVoice))
+		r.Autocomplete("/voice", m.voiceAutocomplete)
 		r.Command("/speed", m.app.RequireModule(m, m.setSpeed))
 	})
 }
@@ -137,7 +136,7 @@ func (m *Module) join(e *handler.CommandEvent) error {
 	guildID := *e.GuildID()
 	channelID, ok := userChannel(e)
 	if !ok {
-		return core.ErrorEmbed(e, m.app.T(e, "tts.not_in_voice"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "tts.not_in_voice"))
 	}
 	// Joining takes a few seconds (voice gateway + DAVE handshake).
 	if err := e.DeferCreateMessage(false); err != nil {
@@ -198,7 +197,7 @@ func (m *Module) disconnect(guildID snowflake.ID) bool {
 
 func (m *Module) leave(e *handler.CommandEvent) error {
 	if !m.disconnect(*e.GuildID()) {
-		return core.ErrorEmbed(e, m.app.T(e, "tts.not_connected"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "tts.not_connected"))
 	}
 	return e.CreateMessage(discord.MessageCreate{Content: m.app.T(e, "tts.left")})
 }
@@ -208,7 +207,7 @@ func (m *Module) skip(e *handler.CommandEvent) error {
 	s := m.sessions[*e.GuildID()]
 	m.mu.Unlock()
 	if s == nil {
-		return core.ErrorEmbed(e, m.app.T(e, "tts.not_connected"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "tts.not_connected"))
 	}
 	s.player.Skip()
 	return core.Ephemeral(e, m.app.T(e, "tts.skipped"))
@@ -218,19 +217,19 @@ func (m *Module) say(e *handler.CommandEvent) error {
 	guildID := *e.GuildID()
 	text := strings.TrimSpace(e.SlashCommandInteractionData().String("text"))
 	if text == "" {
-		return core.ErrorEmbed(e, m.app.T(e, "tts.empty"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "tts.empty"))
 	}
 
 	channelID, inVoice := userChannel(e)
 	if !inVoice {
-		return core.ErrorEmbed(e, m.app.T(e, "tts.not_in_voice"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "tts.not_in_voice"))
 	}
 
 	m.mu.Lock()
 	s := m.sessions[guildID]
 	m.mu.Unlock()
 	if s != nil && s.channelID != channelID {
-		return core.ErrorEmbed(e, m.app.T(e, "tts.other_channel", i18n.Vars{"channel": fmt.Sprintf("<#%d>", s.channelID)}))
+		return m.app.ErrorEmbed(e, m.app.T(e, "tts.other_channel", i18n.Vars{"channel": fmt.Sprintf("<#%d>", s.channelID)}))
 	}
 
 	if err := e.DeferCreateMessage(false); err != nil {
@@ -268,15 +267,15 @@ func (m *Module) say(e *handler.CommandEvent) error {
 	m.mu.Unlock()
 
 	// Post what is being read, so everyone in the channel can see who said it.
-	reply := fmt.Sprintf("🗣️ %s: %s", e.User().Mention(), text)
+	reply := fmt.Sprintf("%s %s: %s", m.app.Emojis.Get("fenrir_mic"), e.User().Mention(), text)
 	_, err = e.UpdateInteractionResponse(discord.MessageUpdate{Content: &reply, AllowedMentions: &discord.AllowedMentions{}})
 	return err
 }
 
 func (m *Module) setVoice(e *handler.CommandEvent) error {
 	voiceID := e.SlashCommandInteractionData().String("voice")
-	if !validVoice(voiceID) {
-		return core.ErrorEmbed(e, m.app.T(e, "common.error"))
+	if !m.voices.Has(e.Ctx, voiceID) {
+		return m.app.ErrorEmbed(e, m.app.T(e, "tts.unknown_voice"))
 	}
 	_, speed, err := m.preferences(e.Ctx, *e.GuildID(), e.User().ID)
 	if err == nil {
@@ -284,15 +283,26 @@ func (m *Module) setVoice(e *handler.CommandEvent) error {
 	}
 	if err != nil {
 		m.app.Log.Error("save tts voice", slog.Any("err", err))
-		return core.ErrorEmbed(e, m.app.T(e, "common.error"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
 	}
 	return core.Ephemeral(e, m.app.T(e, "tts.voice_set", i18n.Vars{"voice": voiceLabel(voiceID)}))
+}
+
+// voiceAutocomplete suggests voices as the member types (Discord shows up to 25).
+func (m *Module) voiceAutocomplete(e *handler.AutocompleteEvent) error {
+	query := e.Data.Focused().String()
+	ids := m.voices.Search(e.Ctx, query, 25)
+	choices := make([]discord.AutocompleteChoice, 0, len(ids))
+	for _, id := range ids {
+		choices = append(choices, discord.AutocompleteChoiceString{Name: voiceLabel(id), Value: id})
+	}
+	return e.AutocompleteResult(choices)
 }
 
 func (m *Module) setSpeed(e *handler.CommandEvent) error {
 	speed := e.SlashCommandInteractionData().Float("value")
 	if speed < minSpeed || speed > maxSpeed {
-		return core.ErrorEmbed(e, m.app.T(e, "tts.bad_speed"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "tts.bad_speed"))
 	}
 	voiceID, _, err := m.preferences(e.Ctx, *e.GuildID(), e.User().ID)
 	if err == nil {
@@ -300,7 +310,7 @@ func (m *Module) setSpeed(e *handler.CommandEvent) error {
 	}
 	if err != nil {
 		m.app.Log.Error("save tts speed", slog.Any("err", err))
-		return core.ErrorEmbed(e, m.app.T(e, "common.error"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
 	}
 	return core.Ephemeral(e, m.app.T(e, "tts.speed_set", i18n.Vars{"speed": fmt.Sprintf("%.2gx", speed)}))
 }
@@ -315,7 +325,7 @@ func (m *Module) preferences(ctx context.Context, guildID, userID snowflake.ID) 
 	if err != nil {
 		return DefaultVoice, 1.0, err
 	}
-	if !validVoice(voiceID) {
+	if !m.voices.Has(ctx, voiceID) {
 		voiceID = DefaultVoice
 	}
 	return voiceID, speed, nil

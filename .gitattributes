@@ -1,0 +1,9 @@
+# Keep the same line endings on every OS (Go, Docker and shell need LF).
+* text=auto eol=lf
+
+# Binary files: never touch them.
+*.png  binary
+*.ogg  binary
+*.onnx binary
+*.bin  binary
+*.zip  binary

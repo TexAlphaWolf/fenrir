@@ -63,7 +63,7 @@ func (m *Module) about(e *handler.CommandEvent) error {
 	uptime := time.Since(m.app.StartedAt).Round(time.Second)
 
 	embed := discord.Embed{
-		Title:       "Fenrir",
+		Title:       m.app.Emojis.Get("fenrir") + " Fenrir",
 		Description: tr.T(lang, "about.description"),
 		Color:       core.ColorPrimary,
 		Fields: []discord.EmbedField{

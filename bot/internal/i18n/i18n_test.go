@@ -65,3 +65,23 @@ func TestTranslateAndFallback(t *testing.T) {
 		t.Fatalf("ja maps to %q", got)
 	}
 }
+
+func TestEmojiTokens(t *testing.T) {
+	tr, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Without an emoji source the token and its space disappear.
+	if got := tr.T("en", "tts.left"); strings.Contains(got, "{e:") || strings.HasPrefix(got, " ") {
+		t.Fatalf("token not removed cleanly: %q", got)
+	}
+	tr.Emoji = func(name string) string {
+		if name == "fenrir_wave" {
+			return "<:fenrir_wave:123>"
+		}
+		return ""
+	}
+	if got := tr.T("en", "tts.left"); !strings.HasPrefix(got, "<:fenrir_wave:123> ") {
+		t.Fatalf("emoji not inserted: %q", got)
+	}
+}

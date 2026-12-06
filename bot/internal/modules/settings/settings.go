@@ -128,11 +128,11 @@ func (m *Module) language(e *handler.CommandEvent) error {
 		value = ""
 	}
 	if value != "" && !m.app.I18n.Has(value) {
-		return core.ErrorEmbed(e, m.app.T(e, "common.error"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
 	}
 	if err := m.app.Settings.SetLanguage(e.Ctx, guildID, value); err != nil {
 		m.app.Log.Error("set language", slog.Any("err", err))
-		return core.ErrorEmbed(e, m.app.T(e, "common.error"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
 	}
 	if value == "" {
 		return core.Ephemeral(e, m.app.T(e, "config.language.user"))
@@ -147,11 +147,11 @@ func (m *Module) module(e *handler.CommandEvent) error {
 
 	mod, ok := m.app.Module(name)
 	if !ok || !mod.Toggleable() {
-		return core.ErrorEmbed(e, m.app.T(e, "config.module.unknown", i18n.Vars{"module": name}))
+		return m.app.ErrorEmbed(e, m.app.T(e, "config.module.unknown", i18n.Vars{"module": name}))
 	}
 	if err := m.app.Settings.SetModuleEnabled(e.Ctx, *e.GuildID(), name, enabled); err != nil {
 		m.app.Log.Error("set module", slog.Any("err", err))
-		return core.ErrorEmbed(e, m.app.T(e, "common.error"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
 	}
 	key := "config.module.disabled"
 	if enabled {
@@ -169,16 +169,16 @@ func (m *Module) modules(e *handler.CommandEvent) error {
 		}
 		enabled, err := m.app.Settings.ModuleEnabled(e.Ctx, *e.GuildID(), mod.Name(), mod.DefaultEnabled())
 		if err != nil {
-			return core.ErrorEmbed(e, m.app.T(e, "common.error"))
+			return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
 		}
-		icon := "🔴"
+		icon := m.app.Emojis.Get("fenrir_offline")
 		if enabled {
-			icon = "🟢"
+			icon = m.app.Emojis.Get("fenrir_online")
 		}
 		fmt.Fprintf(&b, "%s **%s** — %s\n", icon, mod.Name(), m.app.I18n.T(lang, "module."+mod.Name()+".desc"))
 	}
 	return e.CreateMessage(discord.MessageCreate{
-		Embeds: []discord.Embed{{Title: m.app.I18n.T(lang, "config.modules.title"), Description: b.String(), Color: core.ColorPrimary}},
+		Embeds: []discord.Embed{{Title: m.app.Emojis.Get("fenrir_settings") + " " + m.app.I18n.T(lang, "config.modules.title"), Description: b.String(), Color: core.ColorPrimary}},
 		Flags:  discord.MessageFlagEphemeral,
 	})
 }

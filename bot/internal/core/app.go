@@ -28,6 +28,7 @@ type App struct {
 	I18n      *i18n.Translator
 	Log       *slog.Logger
 	Settings  *Settings
+	Emojis    *Emojis
 	Version   string
 	StartedAt time.Time
 
@@ -39,15 +40,18 @@ type App struct {
 
 // NewApp builds the shared context.
 func NewApp(cfg config.Config, db *sql.DB, tr *i18n.Translator, log *slog.Logger, version string) *App {
-	return &App{
+	app := &App{
 		Config:    cfg,
 		DB:        db,
 		I18n:      tr,
 		Log:       log,
 		Settings:  NewSettings(db),
+		Emojis:    NewEmojis(),
 		Version:   version,
 		StartedAt: time.Now(),
 	}
+	tr.Emoji = app.Emojis.Get
+	return app
 }
 
 // SetModules records the loaded modules (used by /config and the enable guard).
@@ -92,9 +96,9 @@ func Ephemeral(e *handler.CommandEvent, content string) error {
 }
 
 // ErrorEmbed replies with a red, private embed.
-func ErrorEmbed(e *handler.CommandEvent, text string) error {
+func (a *App) ErrorEmbed(e *handler.CommandEvent, text string) error {
 	return e.CreateMessage(discord.MessageCreate{
-		Embeds: []discord.Embed{{Description: "⚠️ " + text, Color: ColorError}},
+		Embeds: []discord.Embed{{Description: a.Emojis.Get("fenrir_warning") + " " + text, Color: ColorError}},
 		Flags:  discord.MessageFlagEphemeral,
 	})
 }
@@ -104,15 +108,15 @@ func (a *App) RequireModule(m Module, h handler.CommandHandler) handler.CommandH
 	return func(e *handler.CommandEvent) error {
 		guildID := e.GuildID()
 		if guildID == nil {
-			return ErrorEmbed(e, a.T(e, "common.guild_only"))
+			return a.ErrorEmbed(e, a.T(e, "common.guild_only"))
 		}
 		enabled, err := a.Settings.ModuleEnabled(e.Ctx, *guildID, m.Name(), m.DefaultEnabled())
 		if err != nil {
 			a.Log.Error("module check failed", slog.String("module", m.Name()), slog.Any("err", err))
-			return ErrorEmbed(e, a.T(e, "common.error"))
+			return a.ErrorEmbed(e, a.T(e, "common.error"))
 		}
 		if !enabled {
-			return ErrorEmbed(e, a.T(e, "common.module_disabled", i18n.Vars{"module": m.Name()}))
+			return a.ErrorEmbed(e, a.T(e, "common.module_disabled", i18n.Vars{"module": m.Name()}))
 		}
 		return h(e)
 	}

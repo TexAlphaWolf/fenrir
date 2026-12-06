@@ -76,3 +76,26 @@ func (c *Client) Health(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Voices returns the voice IDs the service offers.
+func (c *Client) Voices(ctx context.Context) ([]string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/v1/voices", nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("tts service: status %d", resp.StatusCode)
+	}
+	var body struct {
+		Voices []string `json:"voices"`
+	}
+	if err = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&body); err != nil {
+		return nil, err
+	}
+	return body.Voices, nil
+}

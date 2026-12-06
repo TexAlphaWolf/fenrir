@@ -118,7 +118,7 @@ func (m *Module) rank(e *handler.CommandEvent) error {
 		user = u
 	}
 	if user.Bot {
-		return core.ErrorEmbed(e, m.app.T(e, "levels.no_bots"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "levels.no_bots"))
 	}
 
 	// Rendering and downloading the avatar can take longer than Discord's 3 second limit.
@@ -166,14 +166,14 @@ func (m *Module) leaderboard(e *handler.CommandEvent) error {
 	top, err := m.store.Top(e.Ctx, *e.GuildID(), leaderboardSize)
 	if err != nil {
 		m.app.Log.Error("leaderboard", slog.Any("err", err))
-		return core.ErrorEmbed(e, m.app.T(e, "common.error"))
+		return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
 	}
 	lang := m.app.EventLang(e)
 	if len(top) == 0 {
 		return core.Ephemeral(e, m.app.I18n.T(lang, "levels.leaderboard.empty"))
 	}
 
-	medals := []string{"🥇", "🥈", "🥉"}
+	medals := []string{m.app.Emojis.Get("fenrir_wolf_alpha") + "🥇", "🥈", "🥉"}
 	var b strings.Builder
 	for i, member := range top {
 		pos := fmt.Sprintf("`#%d`", i+1)
