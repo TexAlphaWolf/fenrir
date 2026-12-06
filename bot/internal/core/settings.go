@@ -121,3 +121,46 @@ func (s *Settings) SetModuleEnabled(ctx context.Context, guildID snowflake.ID, m
 	s.mu.Unlock()
 	return nil
 }
+
+// ModLogChannel returns the channel where moderation cases are posted, or 0 when off.
+func (s *Settings) ModLogChannel(ctx context.Context, guildID snowflake.ID) (snowflake.ID, error) {
+	var id sql.NullInt64
+	err := s.db.QueryRowContext(ctx, `SELECT modlog_channel_id FROM guild_settings WHERE guild_id = ?`, int64(guildID)).Scan(&id)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+	return snowflake.ID(id.Int64), nil
+}
+
+// SetModLogChannel sets the mod-log channel; 0 turns it off.
+func (s *Settings) SetModLogChannel(ctx context.Context, guildID, channelID snowflake.ID) error {
+	value := sql.NullInt64{Int64: int64(channelID), Valid: channelID != 0}
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO guild_settings (guild_id, modlog_channel_id) VALUES (?, ?)
+		ON CONFLICT (guild_id) DO UPDATE SET modlog_channel_id = excluded.modlog_channel_id, updated_at = unixepoch()`,
+		int64(guildID), value)
+	return err
+}
+
+// CaseExpiryDays returns after how many days moderation cases delete themselves (0 = never).
+// def is used when the server never chose.
+func (s *Settings) CaseExpiryDays(ctx context.Context, guildID snowflake.ID, def int) (int, error) {
+	var days sql.NullInt64
+	err := s.db.QueryRowContext(ctx, `SELECT case_expiry_days FROM guild_settings WHERE guild_id = ?`, int64(guildID)).Scan(&days)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return def, err
+	}
+	if !days.Valid {
+		return def, nil
+	}
+	return int(days.Int64), nil
+}
+
+// SetCaseExpiryDays sets how long cases live; 0 keeps them forever.
+func (s *Settings) SetCaseExpiryDays(ctx context.Context, guildID snowflake.ID, days int) error {
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO guild_settings (guild_id, case_expiry_days) VALUES (?, ?)
+		ON CONFLICT (guild_id) DO UPDATE SET case_expiry_days = excluded.case_expiry_days, updated_at = unixepoch()`,
+		int64(guildID), days)
+	return err
+}

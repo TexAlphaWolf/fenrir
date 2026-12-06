@@ -1,5 +1,37 @@
 # Changelog
 
+## v1.0.0-beta.4
+
+### Changed
+- Cases are now kept only for warnings, timeouts and bans, and numbered **per member and per type**
+  (Warning #1, #2… · Timeout #1… · Ban #1…). Kicks, unbans, lifted timeouts and purges go to the mod-log only.
+  Existing Beta3 history is migrated.
+- `/warnings` shows a member's history grouped by type.
+- Temporary bans are tracked separately, so deleting a case never leaves someone banned forever.
+
+### Added
+- Cases expire automatically: `/config cases expire_days` (default 90 days, 0 = never).
+- `/cases view`, `/cases delete` (later cases are renumbered), `/cases reset` for a member and
+  `/cases reset-all` for the whole server, with a confirmation button.
+- `/config modlog` now posts a first message in the channel and explains which permissions are missing if it can't.
+
+### Fixed
+- "1 cases" and other singular/plural texts.
+- `/purge` with a user now says that member has no recent messages, instead of mentioning the 14-day limit.
+
+### Removed
+- `/case`, replaced by `/cases view`.
+
+## v1.0.0-beta.3
+
+### Added
+- Moderation module: `/ban` (permanent or temporary, optional message clean-up), `/unban`, `/kick`, `/timeout`, `/untimeout`, `/warn`, `/warnings`, `/case`, `/purge`.
+- Numbered moderation cases per server, stored in the database.
+- Temporary bans are lifted automatically, also after a restart.
+- Members get a DM explaining the action and the reason.
+- `/config modlog` to post every case in a channel.
+- Role hierarchy checks: nobody can act on members at or above their own role or Fenrir's.
+
 ## v1.0.0-beta.2
 
 ### Added

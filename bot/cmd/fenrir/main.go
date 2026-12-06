@@ -31,6 +31,7 @@ import (
 	"github.com/TexAlphaWolf/fenrir/internal/i18n"
 	"github.com/TexAlphaWolf/fenrir/internal/modules/general"
 	"github.com/TexAlphaWolf/fenrir/internal/modules/levels"
+	"github.com/TexAlphaWolf/fenrir/internal/modules/moderation"
 	"github.com/TexAlphaWolf/fenrir/internal/modules/settings"
 	"github.com/TexAlphaWolf/fenrir/internal/modules/tts"
 )
@@ -83,6 +84,7 @@ func buildModules(app *core.App) []core.Module {
 	modules := []core.Module{
 		general.New(app),
 		settings.New(app),
+		moderation.New(app),
 		levels.New(app),
 		tts.New(app),
 	}
@@ -139,7 +141,7 @@ func run(ctx context.Context) error {
 				gateway.IntentGuildVoiceStates,
 			),
 		),
-		bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagGuilds, cache.FlagChannels, cache.FlagVoiceStates)),
+		bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagGuilds, cache.FlagChannels, cache.FlagRoles, cache.FlagVoiceStates)),
 		// DAVE end-to-end encryption, required by Discord for voice since March 2026.
 		bot.WithVoiceManagerConfigOpts(voice.WithDaveSessionCreateFunc(golibdave.NewSession)),
 		bot.WithEventListeners(listeners...),

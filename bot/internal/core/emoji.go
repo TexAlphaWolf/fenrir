@@ -26,6 +26,14 @@ var fallbackEmojis = map[string]string{
 	"fenrir_mic":        "🗣️",
 	"fenrir_settings":   "⚙️",
 	"fenrir_wolf_alpha": "👑",
+	"fenrir_ban":        "🔨",
+	"fenrir_kick":       "👢",
+	"fenrir_timeout":    "⏳",
+	"fenrir_warn":       "⚠️",
+	"fenrir_unlock":     "🔓",
+	"fenrir_trash":      "🗑️",
+	"fenrir_log":        "📋",
+	"fenrir_paw_check":  "✅",
 }
 
 // Emojis holds Fenrir's application emojis (uploaded in Developer Portal → Emojis).

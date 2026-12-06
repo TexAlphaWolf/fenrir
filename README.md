@@ -8,14 +8,15 @@ A guardian wolf for your Discord server: moderation, security, levels and voice,
 > and ships the first two features to test: **levels with rank cards** and **English text-to-speech**.
 > Moderation, AutoMod, logs and security arrive in the next releases.
 
-## Features in Beta 1
+## Features
 
 - **Modular core**: every feature is a module that server admins can turn on and off.
 - **Per-server identity**: each server can give Fenrir its own nickname, bio and avatar.
 - **Languages**: English, Italian and German. Fenrir follows each member's Discord language, or a language forced by the server.
 - **Levels**: members earn XP for chatting (with an anti-spam cooldown), level up, and get a rendered rank card and a leaderboard.
+- **Moderation**: ban (permanent or temporary), unban, kick, timeout, warn, purge. Warnings, timeouts and bans are kept per member and numbered per type (Warning #1, #2… · Timeout #1… · Ban #1…), expire after a configurable time and can be deleted or reset. Members get a DM, every action can be posted to a mod-log channel, and Fenrir respects the role hierarchy.
 - **Text-to-speech**: Fenrir joins your voice channel and reads text aloud with natural English voices (Kokoro). Voice is end-to-end encrypted with Discord's DAVE protocol.
-- **No privileged intents**: Beta 1 needs neither Message Content nor Server Members.
+- **No privileged intents** so far: Fenrir needs neither Message Content nor Server Members.
 
 ## Architecture
 
@@ -40,8 +41,9 @@ Both run as Docker containers; the TTS service is reachable only from the bot.
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
 1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications), open **Bot** and copy the token.
-2. Invite the bot with the `bot` and `applications.commands` scopes and these permissions: View Channels, Send Messages, Embed Links, Attach Files, Connect, Speak, Change Nickname
-   (permission integer `70306816`).
+2. Invite the bot with the `bot` and `applications.commands` scopes and these permissions: View Channels, Send Messages, Embed Links, Attach Files, Read Message History, Connect, Speak,
+   Change Nickname, Kick Members, Ban Members, Moderate Members, Manage Messages (permission integer `1099582008326`).
+   Put Fenrir's role above the roles it should be able to moderate.
 3. Configure and start:
 
 ```bash
@@ -64,6 +66,17 @@ The first start downloads the Kokoro model (about 340 MB), so text-to-speech bec
 | `/config module` | Turns a module on or off |
 | `/config modules` | Lists the modules and their state |
 | `/config identity` | Changes Fenrir's nickname, bio or avatar in this server only |
+| `/config modlog [channel]` | Posts every moderation action in a channel (no channel = off); Fenrir checks it can write there |
+| `/config cases <expire_days>` | Deletes cases automatically after N days (0 = never, default 90) |
+| `/ban <user> [reason] [duration] [delete_messages]` | Bans a member; with a duration (e.g. `7d`) the ban lifts itself |
+| `/unban <user> [reason]` | Lifts a ban |
+| `/kick <user> [reason]` | Removes a member (they can rejoin) |
+| `/timeout <user> <duration> [reason]` · `/untimeout` | Discord timeout, up to 28 days |
+| `/warn <user> <reason>` | Formal warning, sent to the member by DM |
+| `/warnings <user>` | A member's warnings, timeouts and bans |
+| `/cases view` · `/cases delete <user> <type> <number>` | Shows or deletes one case; later ones are renumbered |
+| `/cases reset <user>` · `/cases reset-all` | Deletes all cases of a member, or of the whole server (with confirmation, needs Manage Server) |
+| `/purge <amount> [user]` | Deletes up to 100 recent messages (newer than 14 days) |
 | `/rank [user]` | Shows a rank card |
 | `/leaderboard` | Shows the ten most active members |
 | `/tts join` · `/tts leave` | Brings Fenrir into your voice channel, or sends it away |
@@ -71,7 +84,7 @@ The first start downloads the Kokoro model (about 340 MB), so text-to-speech bec
 | `/tts skip` | Stops reading and clears the queue |
 | `/tts voice` · `/tts speed` | Picks your voice (28 English voices, search as you type) and reading speed |
 
-`/config` is visible only to members with **Manage Server**; admins can change this in *Server Settings → Integrations*.
+`/config` is visible only to members with **Manage Server**, and moderation commands only to members with the matching permission (Ban, Kick, Moderate Members or Manage Messages). Admins can change this in *Server Settings → Integrations*.
 
 ## Configuration
 
@@ -118,7 +131,7 @@ bot/
   internal/i18n/       translations (locales/*.json)
   internal/audio/      Ogg/Opus packet reader
   internal/ttsclient/  client for the TTS service
-  internal/modules/    general, settings, levels, tts
+  internal/modules/    general, settings, moderation, levels, tts
 tts/
   app/                 FastAPI service, Kokoro engine, text cleanup
 ```

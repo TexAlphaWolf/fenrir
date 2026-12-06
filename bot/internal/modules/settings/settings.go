@@ -70,6 +70,11 @@ func (m *Module) Commands() []discord.ApplicationCommandCreate {
 	bioD, bioDL := desc("cmd.config.identity.bio")
 	avD, avDL := desc("cmd.config.identity.avatar")
 	resetD, resetDL := desc("cmd.config.identity.reset")
+	casesD, casesDL := desc("cmd.config.cases.desc")
+	casesOptD, casesOptDL := desc("cmd.config.cases.expire_days")
+	minDays, maxDays := 0, 3650
+	logD, logDL := desc("cmd.config.modlog.desc")
+	logChD, logChDL := desc("cmd.config.modlog.channel")
 
 	maxNick, maxBio := maxNickLength, maxBioLength
 	perms := discord.PermissionManageGuild
@@ -99,6 +104,24 @@ func (m *Module) Commands() []discord.ApplicationCommandCreate {
 					Name: "modules", Description: modsD, DescriptionLocalizations: modsDL,
 				},
 				discord.ApplicationCommandOptionSubCommand{
+					Name: "cases", Description: casesD, DescriptionLocalizations: casesDL,
+					Options: []discord.ApplicationCommandOption{
+						discord.ApplicationCommandOptionInt{
+							Name: "expire_days", Description: casesOptD, DescriptionLocalizations: casesOptDL,
+							Required: true, MinValue: &minDays, MaxValue: &maxDays,
+						},
+					},
+				},
+				discord.ApplicationCommandOptionSubCommand{
+					Name: "modlog", Description: logD, DescriptionLocalizations: logDL,
+					Options: []discord.ApplicationCommandOption{
+						discord.ApplicationCommandOptionChannel{
+							Name: "channel", Description: logChD, DescriptionLocalizations: logChDL,
+							ChannelTypes: []discord.ChannelType{discord.ChannelTypeGuildText, discord.ChannelTypeGuildNews},
+						},
+					},
+				},
+				discord.ApplicationCommandOptionSubCommand{
 					Name: "identity", Description: idD, DescriptionLocalizations: idDL,
 					Options: []discord.ApplicationCommandOption{
 						discord.ApplicationCommandOptionString{Name: "nickname", Description: nickD, DescriptionLocalizations: nickDL, MaxLength: &maxNick},
@@ -118,6 +141,8 @@ func (m *Module) Register(r handler.Router) {
 		r.Command("/module", m.module)
 		r.Command("/modules", m.modules)
 		r.Command("/identity", m.identity)
+		r.Command("/modlog", m.modlog)
+		r.Command("/cases", m.caseExpiry)
 	})
 }
 
@@ -181,6 +206,60 @@ func (m *Module) modules(e *handler.CommandEvent) error {
 		Embeds: []discord.Embed{{Title: m.app.Emojis.Get("fenrir_settings") + " " + m.app.I18n.T(lang, "config.modules.title"), Description: b.String(), Color: core.ColorPrimary}},
 		Flags:  discord.MessageFlagEphemeral,
 	})
+}
+
+// modlog sets the channel where moderation actions are posted; without a channel it turns the log off.
+// Before saving, Fenrir posts a first message there, so a channel it cannot write in is caught now
+// rather than silently later.
+func (m *Module) modlog(e *handler.CommandEvent) error {
+	guildID := *e.GuildID()
+	ch, ok := e.SlashCommandInteractionData().OptChannel("channel")
+	if !ok {
+		if err := m.app.Settings.SetModLogChannel(e.Ctx, guildID, 0); err != nil {
+			m.app.Log.Error("set modlog", slog.Any("err", err))
+			return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
+		}
+		return core.Ephemeral(e, m.app.T(e, "config.modlog.off"))
+	}
+
+	if err := e.DeferCreateMessage(true); err != nil {
+		return err
+	}
+	reply := func(text string) error {
+		_, err := e.UpdateInteractionResponse(discord.MessageUpdate{Content: &text})
+		return err
+	}
+	channel := fmt.Sprintf("<#%d>", ch.ID)
+	locale := e.Locale()
+	if gl := e.GuildLocale(); gl != nil {
+		locale = *gl
+	}
+	lang := m.app.Lang(e.Ctx, e.GuildID(), locale)
+	if _, err := e.Client().Rest.CreateMessage(ch.ID, discord.MessageCreate{
+		Content:         m.app.I18n.T(lang, "config.modlog.hello", i18n.Vars{"user": e.User().Mention()}),
+		AllowedMentions: &discord.AllowedMentions{},
+	}); err != nil {
+		m.app.Log.Info("modlog channel not writable", slog.String("channel", ch.ID.String()), slog.Any("err", err))
+		return reply(m.app.Emojis.Get("fenrir_warning") + " " + m.app.T(e, "config.modlog.no_access", i18n.Vars{"channel": channel}))
+	}
+	if err := m.app.Settings.SetModLogChannel(e.Ctx, guildID, ch.ID); err != nil {
+		m.app.Log.Error("set modlog", slog.Any("err", err))
+		return reply(m.app.T(e, "common.error"))
+	}
+	return reply(m.app.T(e, "config.modlog.set", i18n.Vars{"channel": channel}))
+}
+
+// caseExpiry sets after how many days moderation cases delete themselves (0 = never).
+func (m *Module) caseExpiry(e *handler.CommandEvent) error {
+	days := e.SlashCommandInteractionData().Int("expire_days")
+	if err := m.app.Settings.SetCaseExpiryDays(e.Ctx, *e.GuildID(), days); err != nil {
+		m.app.Log.Error("set case expiry", slog.Any("err", err))
+		return m.app.ErrorEmbed(e, m.app.T(e, "common.error"))
+	}
+	if days == 0 {
+		return core.Ephemeral(e, m.app.T(e, "config.cases.never"))
+	}
+	return core.Ephemeral(e, m.app.T(e, "config.cases.set", i18n.Vars{"days": days}))
 }
 
 // identity changes how the bot appears in this server only (nickname, bio, avatar).

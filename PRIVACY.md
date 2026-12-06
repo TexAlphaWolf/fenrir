@@ -1,6 +1,6 @@
 # Fenrir Privacy Policy
 
-_Last updated: 6 December 2026_
+_Last updated: 6 December 2026 (moderation cases expire)_
 
 This policy explains what data the Fenrir Discord bot ("Fenrir") stores, why, and how you can have it removed.
 Fenrir is an open-source project run by TexAlphaWolf, based in Italy. Its full source code is public at
@@ -12,6 +12,7 @@ Fenrir is an open-source project run by TexAlphaWolf, based in Italy. Its full s
 |---|---|---|
 | Server ID, chosen language, enabled modules | To apply each server's settings | When an admin uses `/config` |
 | Your user ID, XP total, number of messages counted, time of your last XP gain | To run the levels system (`/rank`, `/leaderboard`) | When you send messages in a server where the levels module is on |
+| If you are warned, timed out or banned: your user ID, the action, the moderator's user ID, the reason and the duration | To keep a moderation history (`/warnings`) that the server's staff can check | When a moderator warns, times out or bans you |
 | Your user ID, chosen voice and reading speed | To remember your text-to-speech preferences | When you use `/tts voice` or `/tts speed` |
 
 ## What Fenrir does not store
@@ -29,7 +30,7 @@ your data under [Discord's Privacy Policy](https://discord.com/privacy).
 
 ## How long it is kept
 
-Server settings and XP are kept while Fenrir is in the server. When Fenrir is removed from a server, its data
+Moderation cases are deleted automatically after 90 days, or after the period the server chose (a server can also keep them, or delete them at any time). Kicks, unbans and message purges are not stored by Fenrir; they are only posted in the server's mod-log channel, if it has one. Server settings and XP are kept while Fenrir is in the server. When Fenrir is removed from a server, its data
 for that server can be deleted on request (automatic clean-up is planned for a future release).
 
 ## Your rights
