@@ -1,0 +1,43 @@
+# Fenrir Privacy Policy
+
+_Last updated: 6 December 2026_
+
+This policy explains what data the Fenrir Discord bot ("Fenrir") stores, why, and how you can have it removed.
+Fenrir is an open-source project run by TexAlphaWolf, based in Italy. Its full source code is public at
+<https://github.com/TexAlphaWolf/fenrir>, so you can check exactly what it does.
+
+## What Fenrir stores
+
+| Data | Why | When |
+|---|---|---|
+| Server ID, chosen language, enabled modules | To apply each server's settings | When an admin uses `/config` |
+| Your user ID, XP total, number of messages counted, time of your last XP gain | To run the levels system (`/rank`, `/leaderboard`) | When you send messages in a server where the levels module is on |
+| Your user ID, chosen voice and reading speed | To remember your text-to-speech preferences | When you use `/tts voice` or `/tts speed` |
+
+## What Fenrir does not store
+
+- **The content of your messages.** Fenrir counts messages for XP but never reads or saves what they say.
+- **Text-to-speech text and audio.** Text sent with `/tts say` is turned into audio on Fenrir's own server. Fenrir posts the text in the channel so everyone can see who said it, but keeps no copy of its own; the audio is played once and discarded.
+- **Voice channel audio.** Fenrir joins voice channels deafened: it does not receive, record or transcribe anyone's voice.
+
+Fenrir does not sell, share or use your data for advertising, and it does not send it to third-party AI or analytics services.
+
+## Where the data is kept
+
+Data is stored in a database on hardware operated by the developer in the European Union. Discord itself handles
+your data under [Discord's Privacy Policy](https://discord.com/privacy).
+
+## How long it is kept
+
+Server settings and XP are kept while Fenrir is in the server. When Fenrir is removed from a server, its data
+for that server can be deleted on request (automatic clean-up is planned for a future release).
+
+## Your rights
+
+Under the GDPR you can ask to see, correct or delete the data Fenrir holds about you. To do so, open an issue at
+<https://github.com/TexAlphaWolf/fenrir/issues> (do not post personal data there; you will be contacted privately)
+or contact the developer through the server where you use Fenrir.
+
+## Changes
+
+If this policy changes, the new version will be published at this address with a new date.

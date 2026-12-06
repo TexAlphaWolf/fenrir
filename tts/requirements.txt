@@ -1,0 +1,6 @@
+# Fenrir TTS service — pinned for reproducible builds
+kokoro-onnx==0.6.1
+onnxruntime==1.32.0
+numpy==2.5.5
+fastapi==0.165.2
+uvicorn==0.55.0

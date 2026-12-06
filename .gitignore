@@ -1,0 +1,30 @@
+# Secrets
+.env
+
+# Local data
+bot/data/
+*.db
+*.db-shm
+*.db-wal
+
+# Build output
+bot/fenrir
+bot/fenrir.exe
+dist/
+
+# Kokoro model files (downloaded at runtime)
+tts/models/
+*.onnx
+voices-*.bin
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

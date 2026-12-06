@@ -1,0 +1,32 @@
+name: fenrir
+
+services:
+  bot:
+    build:
+      context: ./bot
+      args:
+        VERSION: 1.0.0-beta.1
+    image: fenrir-bot:1.0.0-beta.1
+    env_file: .env
+    environment:
+      TTS_URL: http://tts:8000
+    volumes:
+      - bot-data:/app/data
+    depends_on:
+      - tts
+    restart: unless-stopped
+
+  tts:
+    build: ./tts
+    image: fenrir-tts:1.0.0-beta.1
+    environment:
+      KOKORO_MODEL: ${KOKORO_MODEL:-fp32}
+      LOG_LEVEL: ${TTS_LOG_LEVEL:-info}
+    volumes:
+      - tts-models:/app/models
+    # No published port: only the bot, on the internal network, can reach the TTS service.
+    restart: unless-stopped
+
+volumes:
+  bot-data:
+  tts-models:

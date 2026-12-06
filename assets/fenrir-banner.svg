@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 480" width="1360" height="480">
+  <defs><filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0"/>
+  </filter><clipPath id="c"><rect width="1360" height="480"/></clipPath></defs>
+  <g clip-path="url(#c)">
+  <rect width="1360" height="480" fill="#15212C"/>
+  <circle cx="1080" cy="230" r="190" fill="#4FB3BF"/>
+  <polygon points="0,330 90,290 150,305 250,230 300,250 360,200 450,280 520,250 600,310 680,280 780,340 900,320 1360,340 1360,480 0,480" fill="#24384A"/>
+  <polygon points="0,380 120,330 200,350 300,300 390,350 480,320 560,370 700,345 820,390 1360,400 1360,480 0,480" fill="#1D2D3B"/>
+  <polygon points="250,230 223,250 236,253 246,246 256,255 270,239" fill="#D8D0C2"/>
+  <polygon points="360,200 334,221 348,224 357,216 368,227 384,215" fill="#D8D0C2"/>
+  <g transform="translate(780,-14) scale(0.52)">
+  <polygon points="500,390 506,300 512,228 532,264 556,340" fill="#D8D0C2" stroke="#D8D0C2" stroke-width="10" stroke-linejoin="round"/>
+  <polygon points="226,512 232,500 270,484 330,468 395,450 440,426 482,396 526,368 560,348 566,292 576,236 588,192 614,236 648,284 682,330 722,364 748,398 736,410 772,448 792,496 778,508 806,560 822,620 808,632 836,690 852,760 844,772 866,860 884,1100 556,1100 540,860 504,800 518,778 474,740 488,718 438,690 452,670 410,642 362,622 310,612 266,604 254,590 250,572 242,550 236,526" fill="#F2EDE4" stroke="#F2EDE4" stroke-width="10" stroke-linejoin="round"/>
+  <polygon points="682,330 722,364 748,398 736,410 772,448 792,496 778,508 806,560 822,620 808,632 836,690 852,760 844,772 866,860 884,1100 770,1100 752,880 742,720 714,580 680,450 650,370" fill="#D8D0C2" stroke="#D8D0C2" stroke-width="10" stroke-linejoin="round"/>
+  <polygon points="582,328 590,238 640,318" fill="#2F7D88" stroke="#2F7D88" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M224,508 C230,494 252,492 262,504 C268,514 262,528 246,531 C232,533 222,522 224,508 Z" fill="#15212C"/>
+  <path d="M252,574 C286,583 326,590 362,590 L374,580" fill="none" stroke="#15212C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M434,458 C452,440 488,432 512,440 C496,458 462,466 434,458 Z" fill="#15212C"/>
+  <circle cx="486" cy="447" r="4.5" fill="#F2EDE4"/>
+  <path d="M500,520 C530,560 540,600 532,640" fill="none" stroke="#D8D0C2" stroke-width="8" stroke-linecap="round"/>
+</g>
+  <polygon points="0,430 160,400 300,420 460,395 640,430 900,425 1360,412 1360,480 0,480" fill="#15212C"/>
+  <rect width="1360" height="480" filter="url(#grain)"/>
+  </g>
+</svg>
