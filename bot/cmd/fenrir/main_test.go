@@ -71,7 +71,7 @@ func TestCommandsAreValid(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{"ping", "about", "config", "rank", "leaderboard", "tts", "ban", "unban", "kick", "timeout", "untimeout", "warn", "warnings", "cases", "purge"} {
+	for _, want := range []string{"ping", "about", "config", "rank", "leaderboard", "tts", "ban", "unban", "kick", "timeout", "untimeout", "warn", "warnings", "cases", "purge", "automod", "logs", "welcome"} {
 		if !seen[want] {
 			t.Errorf("command %q is missing", want)
 		}

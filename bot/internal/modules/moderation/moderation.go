@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/disgoorg/disgo/rest"
@@ -41,6 +42,7 @@ var actionColors = map[Action]int{
 	ActionUntimeout: 0x5CB87A,
 	ActionWarn:      0xE9B44C,
 	ActionPurge:     0x4FB3BF,
+	ActionAutoMod:   0x4FB3BF,
 }
 
 // Emojis shown next to each action.
@@ -52,6 +54,7 @@ var actionEmojis = map[Action]string{
 	ActionUntimeout: "fenrir_unlock",
 	ActionWarn:      "fenrir_warn",
 	ActionPurge:     "fenrir_trash",
+	ActionAutoMod:   "fenrir_shield",
 }
 
 // Module implements core.Module and core.Closer.
@@ -255,24 +258,28 @@ func (m *Module) label(lang string, c Case) string {
 	return name
 }
 
-// notify sends the member a private message about the action. Failures are ignored:
-// many people do not accept DMs from server members, and bots never do.
+// notify sends the member a private message about the action taken by a moderator.
 func (m *Module) notify(e *handler.CommandEvent, userID snowflake.ID, key string, vars i18n.Vars) {
-	guildID := *e.GuildID()
-	lang := m.guildLang(e.Ctx, guildID)
+	m.dm(e.Ctx, e.Client(), *e.GuildID(), userID, key, vars)
+}
+
+// dm sends a member a private message about an action. Failures are ignored:
+// many people do not accept DMs from server members, and bots never do.
+func (m *Module) dm(ctx context.Context, client *bot.Client, guildID, userID snowflake.ID, key string, vars i18n.Vars) {
+	lang := m.guildLang(ctx, guildID)
 	serverName := guildID.String()
-	if guild, ok := e.Client().Caches.Guild(guildID); ok {
+	if guild, ok := client.Caches.Guild(guildID); ok {
 		serverName = guild.Name
 	}
 	vars["server"] = serverName
 	if vars["reason"] == "" {
 		vars["reason"] = m.app.I18n.T(lang, "mod.no_reason")
 	}
-	dm, err := e.Client().Rest.CreateDMChannel(userID)
+	dm, err := client.Rest.CreateDMChannel(userID)
 	if err != nil {
 		return
 	}
-	if _, err = e.Client().Rest.CreateMessage(dm.ID(), discord.MessageCreate{Content: m.app.I18n.T(lang, key, vars)}); err != nil {
+	if _, err = client.Rest.CreateMessage(dm.ID(), discord.MessageCreate{Content: m.app.I18n.T(lang, key, vars)}); err != nil {
 		m.app.Log.Debug("moderation DM not delivered", slog.String("user", userID.String()))
 	}
 }
@@ -358,12 +365,14 @@ func (m *Module) caseEmbed(lang string, c Case) discord.Embed {
 	}
 }
 
-func (m *Module) postModLog(ctx context.Context, c Case) {
+// postModLog posts a case in the server's mod-log channel. Extra fields are shown but never stored.
+func (m *Module) postModLog(ctx context.Context, c Case, extra ...discord.EmbedField) {
 	channelID, err := m.app.Settings.ModLogChannel(ctx, c.GuildID)
 	if err != nil || channelID == 0 || m.app.Client == nil {
 		return
 	}
 	embed := m.caseEmbed(m.guildLang(ctx, c.GuildID), c)
+	embed.Fields = append(embed.Fields, extra...)
 	if _, err = m.app.Client.Rest.CreateMessage(channelID, discord.MessageCreate{
 		Embeds:          []discord.Embed{embed},
 		AllowedMentions: &discord.AllowedMentions{},

@@ -34,6 +34,11 @@ var fallbackEmojis = map[string]string{
 	"fenrir_trash":      "🗑️",
 	"fenrir_log":        "📋",
 	"fenrir_paw_check":  "✅",
+	"fenrir_shield":     "🛡️",
+	"fenrir_edit":       "✏️",
+	"fenrir_role":       "🏷️",
+	"fenrir_headphones": "🎧",
+	"fenrir_paw_prints": "🐾",
 }
 
 // Emojis holds Fenrir's application emojis (uploaded in Developer Portal → Emojis).

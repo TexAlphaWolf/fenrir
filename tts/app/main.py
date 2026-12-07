@@ -46,7 +46,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Fenrir TTS", version="1.0.0-beta.4", lifespan=lifespan)
+app = FastAPI(title="Fenrir TTS", version="1.0.0-beta.5", lifespan=lifespan)
 
 
 class SynthesizeRequest(BaseModel):

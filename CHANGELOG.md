@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.0.0-beta.5
+
+### Added
+- **AutoMod** (`/automod`): filters for spam, server invites, links (with allowed websites), banned words
+  (with `*` wildcards), mass mentions and excessive capitals. Edited messages are checked too.
+  Punishment: delete only, delete and warn, or delete and time out; optional timeout every N warnings.
+  Staff (Manage Messages, Manage Server, Administrator), chosen roles and channels are ignored.
+  Every action goes to the mod-log with the message. `/automod test` checks a text without acting,
+  `/automod staff` lets AutoMod check staff too, so admins can try it with their own account.
+- **Server logs** (`/logs`): edited and deleted messages (bulk deletions become one entry with a text file),
+  joins (with a warning for accounts younger than 7 days), leaves, nickname and role changes, voice activity.
+- **Welcome** (`/welcome`): welcome and goodbye messages with `{user}`, `{username}`, `{server}`, `{count}`,
+  preview with `/welcome test`, and an automatic role (choosing a new one replaces the old one),
+  given after Membership Screening when the server uses it.
+- Clear message at startup when the privileged intents are not enabled in the Developer Portal.
+
+### Changed
+- Fenrir now needs the **Server Members** and **Message Content** privileged intents, and the **Manage Roles** permission
+  (new invite permission integer `1099850443782`).
+
 ## v1.0.0-beta.4
 
 ### Changed

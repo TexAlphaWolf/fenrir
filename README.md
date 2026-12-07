@@ -4,9 +4,9 @@
 
 A guardian wolf for your Discord server: moderation, security, levels and voice, in one open-source bot.
 
-> **Status: Beta 2.** These releases lay the foundations (modules, per-server settings, translations)
-> and ships the first two features to test: **levels with rank cards** and **English text-to-speech**.
-> Moderation, AutoMod, logs and security arrive in the next releases.
+> **Status: Beta 5.** The core of v1.0.0 is complete: moderation, AutoMod, server logs, welcome messages
+> and auto-roles, levels with rank cards and English text-to-speech. Security features (anti-raid, anti-nuke)
+> and social commands arrive in the next releases.
 
 ## Features
 
@@ -15,8 +15,11 @@ A guardian wolf for your Discord server: moderation, security, levels and voice,
 - **Languages**: English, Italian and German. Fenrir follows each member's Discord language, or a language forced by the server.
 - **Levels**: members earn XP for chatting (with an anti-spam cooldown), level up, and get a rendered rank card and a leaderboard.
 - **Moderation**: ban (permanent or temporary), unban, kick, timeout, warn, purge. Warnings, timeouts and bans are kept per member and numbered per type (Warning #1, #2… · Timeout #1… · Ban #1…), expire after a configurable time and can be deleted or reset. Members get a DM, every action can be posted to a mod-log channel, and Fenrir respects the role hierarchy.
+- **AutoMod**: removes spam, invites to other servers, links (with an allow-list), banned words, mass mentions and shouting. It can also warn or time out, and time out automatically every N warnings. Staff, chosen roles and channels are ignored (staff can be checked too, to test it).
+- **Server logs**: edited and deleted messages (a purge becomes one entry with a file), members joining and leaving, nickname and role changes, voice channel activity.
+- **Welcome**: welcome and goodbye messages with placeholders, and a role given automatically (after Membership Screening, if the server uses it).
 - **Text-to-speech**: Fenrir joins your voice channel and reads text aloud with natural English voices (Kokoro). Voice is end-to-end encrypted with Discord's DAVE protocol.
-- **No privileged intents** so far: Fenrir needs neither Message Content nor Server Members.
+- **Privileged intents**: Fenrir needs **Message Content** (AutoMod, message logs) and **Server Members** (welcome, auto-roles, member logs). Message text is only kept in memory, for at most 24 hours, and only in servers that turned message logs on.
 
 ## Architecture
 
@@ -41,10 +44,11 @@ Both run as Docker containers; the TTS service is reachable only from the bot.
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
 1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications), open **Bot** and copy the token.
-2. Invite the bot with the `bot` and `applications.commands` scopes and these permissions: View Channels, Send Messages, Embed Links, Attach Files, Read Message History, Connect, Speak,
-   Change Nickname, Kick Members, Ban Members, Moderate Members, Manage Messages (permission integer `1099582008326`).
-   Put Fenrir's role above the roles it should be able to moderate.
-3. Configure and start:
+2. In **Bot → Privileged Gateway Intents**, turn on **Server Members Intent** and **Message Content Intent**.
+3. Invite the bot with the `bot` and `applications.commands` scopes and these permissions: View Channels, Send Messages, Embed Links, Attach Files, Read Message History, Connect, Speak,
+   Change Nickname, Kick Members, Ban Members, Moderate Members, Manage Messages, Manage Roles (permission integer `1099850443782`).
+   Put Fenrir's role above the roles it should be able to moderate or give.
+4. Configure and start:
 
 ```bash
 cp .env.example .env      # then put your token (and test server ID) in .env
@@ -77,6 +81,21 @@ The first start downloads the Kokoro model (about 340 MB), so text-to-speech bec
 | `/cases view` · `/cases delete <user> <type> <number>` | Shows or deletes one case; later ones are renumbered |
 | `/cases reset <user>` · `/cases reset-all` | Deletes all cases of a member, or of the whole server (with confirmation, needs Manage Server) |
 | `/purge <amount> [user]` | Deletes up to 100 recent messages (newer than 14 days) |
+| `/automod status` | Shows the filters, punishment and exemptions |
+| `/automod filter <filter> <on/off>` | Spam, invites, links, banned words, mentions, capitals (all off at first) |
+| `/automod test <text>` | Shows which filter would remove a text, without acting |
+| `/automod staff <check>` | Also check staff (handy for testing with your own account) |
+| `/automod spam` · `/automod mentions` | Spam limit (messages in seconds, default 5 in 8) and maximum mentions |
+| `/automod words add/remove/list` | Banned words; `*` matches word parts (`idiot*`) |
+| `/automod links allow/remove` | Websites allowed when the links filter is on |
+| `/automod punishment` · `/automod escalation` | Delete only, warn or time out; timeout every N warnings |
+| `/automod exempt role/channel` | Roles and channels AutoMod ignores (run again to remove) |
+| `/logs channel [channel]` | Channel for server logs (no channel = off); Fenrir checks it can write there |
+| `/logs category <category> <on/off>` · `/logs status` | Messages, members, voice |
+| `/welcome channel [channel]` | Where welcome and goodbye messages go |
+| `/welcome join` · `/welcome leave` | Turns them on or off, with your own text: `{user}` `{username}` `{server}` `{count}` |
+| `/welcome autorole [role]` | The role new members get; a new one replaces the old one, empty = none |
+| `/welcome test` · `/welcome status` | Preview and settings |
 | `/rank [user]` | Shows a rank card |
 | `/leaderboard` | Shows the ten most active members |
 | `/tts join` · `/tts leave` | Brings Fenrir into your voice channel, or sends it away |
@@ -84,7 +103,7 @@ The first start downloads the Kokoro model (about 340 MB), so text-to-speech bec
 | `/tts skip` | Stops reading and clears the queue |
 | `/tts voice` · `/tts speed` | Picks your voice (28 English voices, search as you type) and reading speed |
 
-`/config` is visible only to members with **Manage Server**, and moderation commands only to members with the matching permission (Ban, Kick, Moderate Members or Manage Messages). Admins can change this in *Server Settings → Integrations*.
+`/config`, `/automod`, `/logs` and `/welcome` are visible only to members with **Manage Server**, and moderation commands only to members with the matching permission (Ban, Kick, Moderate Members or Manage Messages). Admins can change this in *Server Settings → Integrations*.
 
 ## Configuration
 
@@ -131,7 +150,7 @@ bot/
   internal/i18n/       translations (locales/*.json)
   internal/audio/      Ogg/Opus packet reader
   internal/ttsclient/  client for the TTS service
-  internal/modules/    general, settings, moderation, levels, tts
+  internal/modules/    general, settings, moderation (+ AutoMod), logs, welcome, levels, tts
 tts/
   app/                 FastAPI service, Kokoro engine, text cleanup
 ```

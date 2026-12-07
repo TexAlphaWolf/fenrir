@@ -20,6 +20,7 @@ const (
 	ActionUntimeout Action = "untimeout"
 	ActionWarn      Action = "warn"
 	ActionPurge     Action = "purge"
+	ActionAutoMod   Action = "automod" // a message removed by AutoMod; mod-log only
 )
 
 // Numbered reports whether an action is kept as a numbered case.
